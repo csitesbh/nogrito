@@ -1,7 +1,7 @@
 NO GRITO
 
 Como colocar no ar pelo GitHub Pages:
-1. Crie um repositório novo e suba tudo o que está dentro desta pasta (index.html, js e img).
+1. Crie um repositório novo e suba tudo o que está dentro desta pasta (index.html, css, js e img).
    Se já tinha subido a versão anterior, apague os arquivos antigos e suba estes no lugar.
 2. Em Settings > Pages, escolha a branch main e a pasta raiz.
 3. Abra o endereço no Chrome do celular ou do computador e aceite o microfone.
