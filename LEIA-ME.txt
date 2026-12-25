@@ -1,0 +1,14 @@
+NO GRITO
+
+Como colocar no ar pelo GitHub Pages:
+1. Crie um repositório novo e suba tudo o que está dentro desta pasta (index.html, js e img).
+2. Em Settings > Pages, escolha a branch main e a pasta raiz.
+3. Abra o endereço no Chrome do celular ou do computador e aceite o microfone.
+
+O jogo precisa de internet na abertura: a biblioteca 3D (three.js) e as letras vêm de fora.
+
+Teclado no computador: mouse mira, clique solta o golpe, 1 a 0 troca de arma,
+Q e E trocam de golpe, V liga a voz, P pausa.
+
+Modelo 3D das mãos: WebXR Input Profiles, licença MIT, Copyright (c) 2019 Amazon.
+O resto (casarão, cenário, onça, armas, efeitos e sons) foi feito para este jogo.

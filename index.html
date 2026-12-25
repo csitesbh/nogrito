@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>No Grito</title>
+<meta name="claude:search" content="Jogo em primeira pessoa em português: a pessoa grita o nome do golpe, as mãos fazem o gesto e um casarão desmonta peça por peça. Tem dez armas, golpes de luz, espada que vira noite, onça de luz, pontos por mira e duelo de dois jogadores. Cenário de gramado, montanhas e casarão branco de janelas azuis.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--anil:#1b4cc4;--noite:#0c1c4d;--telha:#c9411a;--cal:#fbfaf6;--ouro:#c9912a;--t:'Dela Gothic One','Arial Black',sans-serif;--seg-b:env(safe-area-inset-bottom,0px);--seg-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fb2e0;font:500 16px/1.4 Figtree,system-ui,sans-serif;color:var(--cal);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#tela{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#veu,#hud,.painel{position:fixed;inset:0}#veu{pointer-events:none;opacity:0;z-index:3}
+#hud{pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #0009}.jogo #hud{opacity:1}.jogo #hud button{pointer-events:auto}
+.topo{position:absolute;top:calc(10px + var(--seg-t));left:calc(14px + env(safe-area-inset-left,0px));right:calc(14px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:1fr minmax(120px,340px) 1fr;gap:12px;align-items:start}
+#pontos{font:400 30px/1 var(--t)}#combo{font:400 22px/1 var(--t);color:#ffd34d;margin-left:6px}#vez{display:block;font-size:14px;font-weight:700}
+.barra{height:16px;border-radius:4px;background:#0b1c4bb0;border:2px solid var(--cal);overflow:hidden;box-shadow:0 2px 6px #0004}.barra i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#e2562a 0 18px,#c9411a 18px 20px);transition:width .25s}
+.est span{display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-bottom:3px}#rel{font:400 34px/1 var(--t);text-align:center;margin-top:8px}#rel.fim{color:#ffd34d}
+.dir{display:flex;gap:8px;justify-content:flex-end}.dir button{width:46px;height:46px;border-radius:10px;background:#0b1c4ba8;border:2px solid #fff8;display:grid;place-items:center}.dir svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#mic[data-e=ouvindo]{background:var(--telha);border-color:#fff;animation:pul 1.3s infinite}@keyframes pul{50%{box-shadow:0 0 0 7px #ff7a4a55}}
+#fala{position:absolute;top:calc(64px + var(--seg-t));right:calc(14px + env(safe-area-inset-right,0px));text-align:right;font-size:14px;max-width:min(46vw,300px)}#fala p{margin:0}#ouvi{font-weight:700;color:#ffe08a}
+#mira{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;fill:none;stroke:#fff;stroke-width:2.4;filter:drop-shadow(0 0 2px #000b)}
+#nome,#sub,#aviso{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#nome{top:15%;font:400 clamp(32px,7vw,74px)/1 var(--t);-webkit-text-stroke:.09em var(--noite);paint-order:stroke fill;text-shadow:.05em .07em 0 var(--telha);padding:0 12px}#nome.vai{animation:nome 1.35s cubic-bezier(.2,1.2,.3,1)}
+@keyframes nome{0%{opacity:0;transform:translateX(-38%) skewX(-16deg) scale(1.5)}14%,70%{opacity:1;transform:skewX(-7deg)}100%{opacity:0;transform:translateX(9%) skewX(-7deg)}}
+#sub{top:calc(15% + clamp(42px,8.4vw,90px));font-weight:800;font-size:clamp(17px,2.6vw,26px)}#sub.chao{top:69%}#sub.vai{animation:sub 3s}@keyframes sub{12%,80%{opacity:1}}
+#aviso{top:64%;font:400 clamp(18px,3.2vw,30px)/1.1 var(--t);transition:opacity .25s,transform .25s;transform:translateY(8px)}#aviso.vai{opacity:1;transform:none}#aviso.otimo{color:#ffd34d}#aviso.ruim{color:#ffb39c}
+.baixo{position:absolute;left:0;right:0;bottom:calc(8px + var(--seg-b));display:grid;gap:7px;justify-items:center;padding:0 max(8px,env(safe-area-inset-left,0px))}
+#golpes{display:flex;gap:7px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:2px 6px;pointer-events:auto}#golpes::-webkit-scrollbar,#armas::-webkit-scrollbar{display:none}
+#golpes button{flex:none;min-height:46px;padding:7px 14px 9px;border-radius:9px;background:#0b1c4bc4;border:2px solid #fff9;font-size:16px;position:relative;overflow:hidden;white-space:nowrap}#golpes b{font-weight:800}#golpes i{position:absolute;left:0;bottom:0;height:4px;width:var(--c);background:#ffd34d}#golpes .sel{border-color:#ffd34d;background:#1b4cc4e6}#golpes .sem{opacity:.5}
+#armas{display:flex;gap:5px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:2px 6px;pointer-events:auto}#armas button{flex:none;width:52px;height:52px;border-radius:8px;background:linear-gradient(135deg,#fff,#e6ebf4);border:2px solid #9fb3e2;position:relative;padding:3px;box-shadow:0 2px 5px #0005;transition:transform .15s}#armas svg{width:100%;height:100%;fill:var(--anil)}#armas .o{fill:var(--ouro)}#armas .l{fill:none;stroke:#fff;stroke-width:2.4}#armas .f{fill:none;stroke:var(--anil);stroke-width:2.6}#armas [aria-pressed=true]{border-color:#ffb400;transform:translateY(-5px);box-shadow:0 5px 0 #c9912a,0 8px 14px #0006}#armas kbd{position:absolute;right:3px;bottom:1px;font:700 13px/1 Figtree;color:#51618f;text-shadow:none}
+.fol{width:min(440px,86vw);display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700}.fol .barra{flex:1;height:10px;border-width:1.500px}.fol .barra i{background:#59d3ff}
+#refaz{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.8);opacity:0;visibility:hidden;transition:.25s;background:var(--cal);color:var(--noite);font:400 20px/1 var(--t);padding:16px 24px;border-radius:12px;text-shadow:none;box-shadow:0 6px 0 var(--ouro)}#refaz.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
+.painel{z-index:6;display:none;overflow:auto;padding:calc(20px + var(--seg-t)) 20px calc(20px + var(--seg-b))}.menu #menu,.fim #fim,.pausa #pausa{display:grid}
+#menu{align-content:space-between;justify-items:start;background:linear-gradient(90deg,#0c1c4dcc,#0c1c4d55 46%,#0000 72%)}
+#menu h1{font:400 clamp(54px,13vw,132px)/.92 var(--t);margin:0;-webkit-text-stroke:.07em var(--noite);paint-order:stroke fill;text-shadow:.045em .06em 0 var(--telha)}#menu .d{max-width:24em;margin:12px 0 0;font-size:clamp(17px,2.2vw,21px);font-weight:700;text-shadow:0 1px 4px #000a}
+.modos{display:grid;gap:10px;width:min(360px,100%)}.modos button,.bts button{min-height:56px;border-radius:12px;padding:8px 18px;text-align:left;background:#0b1c4bd0;border:2px solid #fffb;font-weight:700;display:grid;align-content:center}.modos button b,.g{font:400 20px/1.15 var(--t)}.modos button span{font:500 15px/1.3 Figtree,system-ui,sans-serif;opacity:.95}.modos .g,.bts .g{background:var(--telha);border-color:#fff}
+#querovoz{grid-template-columns:26px 1fr;gap:10px;align-items:center;min-height:48px}#querovoz::before{content:'';width:24px;height:24px;border-radius:6px;border:2px solid #fff}#querovoz[aria-pressed=true]::before{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9411a' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/contain}#recorde{font-weight:700;margin:0;min-height:1.4em}
+#fim,#pausa{place-content:center;background:#0c1c4df2;gap:16px}.pausa #hud,.pausa #menu{opacity:0}#fim h2,#pausa h2{font:400 clamp(28px,6vw,48px)/1.05 var(--t);margin:0}.res{display:flex;flex-wrap:wrap;gap:14px 34px}.res p{margin:0;display:grid}.res b{font:400 44px/1.1 var(--t);color:#ffd34d}.bts{display:flex;flex-wrap:wrap;gap:10px}
+#pausa{place-content:start center;grid-template-columns:min(860px,100%)}#lista{columns:260px;column-gap:28px}#lista section{break-inside:avoid;margin-bottom:16px}#lista h3{font:400 17px/1.2 var(--t);margin:0 0 4px;color:#ffd34d}#lista dl,#lista dd{margin:0}#lista dl div{padding:5px 0;border-top:1px solid #fff3}#lista dt{font-weight:800}#lista dd{font-size:15px;opacity:.92}
+#carga{position:fixed;inset:0;display:grid;place-content:center;z-index:9;background:var(--anil);font:400 22px/1.3 var(--t);text-align:center;padding:24px;transition:opacity .5s}.pronto #carga{opacity:0;pointer-events:none}
+@media(max-width:640px){.topo{grid-template-columns:auto 1fr auto;gap:10px}#pontos{font-size:23px}.dir button{width:42px;height:42px}.dir{gap:6px}#menu{background:linear-gradient(180deg,#0c1c4dc0,#0c1c4d22 42%,#0c1c4d99)}#armas button{width:50px;height:50px}#nome{top:17%}#sub{top:calc(17% + 52px)}}
+@media(max-height:460px){#armas button{width:44px;height:44px}#golpes button{min-height:40px;padding:4px 12px 7px;font-size:15px}.baixo{gap:4px;bottom:calc(4px + var(--seg-b))}.fol{display:none}#menu{grid-template-columns:1fr auto;align-items:center}#menu h1{font-size:64px}.modos button{min-height:46px;padding:5px 16px}.modos button:not(#querovoz) span{display:none}#nome{font-size:48px;top:20%}#sub{top:36%}#aviso{top:52%}}
+@media(prefers-reduced-motion:reduce){#mic[data-e=ouvindo]{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body class="menu">
+<canvas id="tela" aria-label="Visão em primeira pessoa do casarão"></canvas>
+<div id="veu"></div>
+<div id="hud">
+  <div class="topo">
+    <div><span id="vez"></span><span id="pontos">0</span><span id="combo"></span></div>
+    <div class="est"><span>Estrago <b id="estn">0%</b></span><div class="barra"><i id="est"></i></div><div id="rel" hidden>60</div></div>
+    <div class="dir"><button id="mic" data-e="off" aria-label="Ligar a voz"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button id="bmenu" aria-label="Pausar e ver a lista de golpes"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div>
+  </div>
+  <div id="fala" aria-live="polite"><p id="voz-t"></p><p id="ouvi"></p></div>
+  <svg id="mira" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="15"/><path d="M27 4v10M27 40v10M4 27h10M40 27h10"/><circle cx="27" cy="27" r="1.500" fill="#fff"/></svg>
+  <div id="nome"></div><div id="sub"></div><div id="aviso" role="status"></div>
+  <button id="refaz">Reconstruir o casarão</button>
+  <div class="baixo"><div class="fol">Fôlego<div class="barra"><i id="fol" style="width:100%"></i></div></div><div id="golpes"></div><div id="armas"></div></div>
+</div>
+<div class="painel" id="menu">
+  <div><h1>No Grito</h1><p class="d">Você grita o golpe, suas mãos fazem e o casarão lá na frente desmonta. Mire no relógio da torre.</p></div>
+  <div class="modos"><button class="g" data-modo="livre"><b>Jogar livre</b><span>Sem tempo, para testar todos os golpes</span></button><button data-modo="desafio"><b>Desafio de 60 segundos</b><span>O máximo de pontos antes do fim</span></button><button data-modo="duelo"><b>Duelo</b><span>Dois jogadores, um minuto para cada</span></button><button id="querovoz" aria-pressed="true"><span>Ligar o microfone e jogar gritando</span></button><p id="recorde"></p></div>
+</div>
+<div class="painel" id="fim"></div>
+<div class="painel" id="pausa"><h2>Pausa</h2><div class="bts"><button class="g" id="segue">Continuar</button><button id="bsom" aria-pressed="true">Som</button><button id="btremor" aria-pressed="true">Tremor da câmera</button><button id="sai">Menu</button></div><div id="lista"></div></div>
+<div id="carga">Montando o casarão, telha por telha…</div>
+<script type="module" src="js/jogo.js"></script>
+</body>
+</html>
