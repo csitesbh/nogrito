@@ -7,15 +7,17 @@ export const uni = {
   uT: { value: 0 }, uNoite: { value: 0 }, uTinta: { value: new T.Color(1, 1, 1) }, uClarao: { value: 0 },
   uSopro: { value: new T.Vector4(0, 0, -150, 0) }, // x,z origem da onda de vento, w força
   uSoproR: { value: 0 }, uMar: { value: 0 }, uLuz: { value: 0 }, ...luzes,
-  uVala: { value: new T.Vector4(0, 0, 10, 0) }, uBrasa: { value: 0 }, // rastro queimado no gramado: x perto, x longe, largura, força
+  uVala: { value: new T.Vector4(0, 0, 10, 0) }, uBrasa: { value: 0 }, uBrasaC: { value: new T.Color('#ff5a1a') }, uFuC: { value: new T.Color('#ff8038') }, uFoco: { value: new T.Vector3(0, 0, -1) }, uCz: { value: new T.Vector2(0, 0) }, // Purple: até onde o mundo perdeu a cor e até onde ela já voltou
+  // rastro queimado no gramado: x perto, x longe, largura, força
 };
 // tinta de luz do dia/noite aplicada em tudo o que foi pintado de dia
 export const NOITEGL = `
-uniform float uNoite,uMar,uLuz,uClarao;uniform vec3 uTinta;
+uniform float uNoite,uMar,uLuz,uClarao;uniform vec3 uTinta,uFoco;uniform vec2 uCz;
+vec3 cinza(vec3 c,vec3 d){if(uCz.x<.001)return c;float a=acos(clamp(dot(d,uFoco),-1.,1.));a+=.05*sin(d.x*23.+d.y*17.)+.04*sin(d.y*41.-d.x*13.);float k=smoothstep(uCz.x,uCz.x-.20,a)*(1.-smoothstep(uCz.y,uCz.y-.20,a));float l=dot(c,vec3(.3,.59,.11));float f=exp(-pow((a-uCz.x+.08)/.055,2.))+exp(-pow((a-uCz.y+.08)/.07,2.))*step(.01,uCz.y);return mix(c,vec3(pow(l,1.12))*vec3(.96,.92,1.06),k)+vec3(.50,.16,.95)*f*.55;}
 vec3 ambiente(vec3 c,vec3 p){float l=dot(c,vec3(.3,.59,.11));
  vec3 n=mix(vec3(l),c,.55)*vec3(.20,.23,.46)*1.15;n+=vec3(.10,.07,.20)*pow(l,2.);
  vec3 m=mix(vec3(l),c,.35)*vec3(.16,.62,.70);float d=clamp(-p.z/420.,0.,1.);m=mix(m*1.25,vec3(.02,.34,.46),d*.62);
- c=mix(c,n,uNoite);c=mix(c,m,uMar);c=mix(c,c*vec3(1.25,1.12,.86)+vec3(.55,.44,.22),uLuz*.85);return c*uTinta+uClarao;}
+ c=mix(c,n,uNoite);c=mix(c,m,uMar);c=mix(c,c*vec3(1.25,1.12,.86)+vec3(.55,.44,.22),uLuz*.85);c=cinza(c,normalize(p-vec3(0.,1.7,0.)));return c*uTinta+uClarao;}
 `;
 const VPOS = `varying vec3 vW;varying vec2 vU;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 
@@ -47,7 +49,7 @@ export class Cenario {
         uFu: { value: [0, 1, 2].map(() => new T.Vector4(0, 0, 0, 0)) }, // furos: azimute e altura em graus, raio, calor
       },
       vertexShader: VPOS, side: T.DoubleSide, depthWrite: false, toneMapped: false,
-      fragmentShader: `uniform sampler2D dia,noite,sd,sn;uniform float uT,uNoite,uMar,uLuz,uClarao,uAbre;uniform vec3 uTinta;uniform vec4 uSerra,uCS,uFu[3];varying vec3 vW;varying vec2 vU;${RUIDO}
+      fragmentShader: `uniform sampler2D dia,noite,sd,sn;uniform float uT,uAbre;uniform vec3 uFuC;uniform vec4 uSerra,uCS,uFu[3];varying vec3 vW;varying vec2 vU;${RUIDO}${NOITEGL}
       vec4 serra(vec2 p,float k){vec2 u=vec2(p.x/200.+.5,(p.y+4.75)/23.242);if(u.y>.997||u.y<.0)return vec4(0.);vec4 a=texture2D(sd,u),b=texture2D(sn,u);return vec4(mix(a.rgb,b.rgb,k),a.a);}
       float linha(float x){return uCS.x+uCS.y*x*.01+(vn(vec2(x*1.7,3.))-.5)*.10;}
       void main(){vec3 d=texture2D(dia,vU).rgb,n=texture2D(noite,vU).rgb;
@@ -58,7 +60,7 @@ export class Cenario {
        vec2 p=vec2((vU.x-.5)*200.,vU.y*68.75-4.75);p.x+=uSerra.y*(sin(uT*47.)*.10+sin(uT*31.+p.y)*.06);p.y+=uSerra.x*25.+uSerra.y*sin(uT*53.)*.05;
        vec4 m;if(uSerra.z<.5)m=serra(p,k);else if(uSerra.z>1.5){float s=(p.x+p.y*.75)/8.5+.37,f=min(fract(s),1.-fract(s))*8.5;float o=(h21(vec2(floor(s),5.))-.42)*uCS.w;vec2 q=p-vec2(-.6,.8)*o;m=serra(q,k);m.rgb=mix(m.rgb,mix(vec3(.50,.43,.36),vec3(.16,.15,.26),k)*(.7+.6*vn(p*vec2(20.,3.))),smoothstep(.42,.0,f)*min(1.,abs(uCS.w)*.5));m.rgb+=vec3(1.,.6,.3)*smoothstep(.16,.0,f)*uSerra.w*.7;}else{float yl=linha(p.x);vec4 lo=p.y<yl?serra(p,k):vec4(0.);float bo=smoothstep(.55,.0,yl-p.y);lo.rgb=mix(lo.rgb,mix(vec3(.52,.46,.40),vec3(.20,.19,.30),k)*(.75+.5*vn(p*vec2(3.,22.))),bo*.85);lo.rgb+=vec3(1.,.55,.25)*bo*uSerra.w*.8;
         vec2 q=p-vec2(uCS.z,uCS.w);vec4 hi=q.y>linha(q.x)?serra(q,k):vec4(0.);float bh=smoothstep(.40,.0,q.y-linha(q.x));hi.rgb*=1.-.45*bh;m=vec4(mix(lo.rgb,hi.rgb,hi.a),max(lo.a,hi.a));}
-       for(int i=0;i<3;i++){if(uFu[i].z>.01){vec2 e=p-uFu[i].xy;float an=atan(e.y,e.x),r=uFu[i].z*(1.+.10*(vn(vec2(an*3.+float(i)*7.,2.))-.5)+.05*(vn(vec2(an*11.,5.))-.5)),q=length(e);float bo=smoothstep(r+1.1,r,q);m.rgb=mix(m.rgb,mix(vec3(.30,.25,.21),vec3(.10,.09,.16),k)*(.7+.6*vn(vec2(an*24.,q*3.))),bo*.8);m.rgb+=vec3(1.,.50,.22)*smoothstep(r+.55,r,q)*uFu[i].w;m.a*=smoothstep(r-.06,r+.06,q);}}
+       for(int i=0;i<3;i++){if(uFu[i].z>.01){vec2 e=p-uFu[i].xy;float an=atan(e.y,e.x),r=uFu[i].z*(1.+.10*(vn(vec2(an*3.+float(i)*7.,2.))-.5)+.05*(vn(vec2(an*11.,5.))-.5)),q=length(e);float bo=smoothstep(r+1.1,r,q);m.rgb=mix(m.rgb,mix(vec3(.30,.25,.21),vec3(.10,.09,.16),k)*(.7+.6*vn(vec2(an*24.,q*3.))),bo*.8);m.rgb+=uFuC*smoothstep(r+.55,r,q)*uFu[i].w;m.a*=smoothstep(r-.06,r+.06,q);}}
        col=mix(col,m.rgb,m.a);
        // mar: água de cima para baixo, com a luz ondulando
        vec3 dir=normalize(vW);vec3 a1=mix(vec3(.01,.16,.27),vec3(.10,.62,.70),smoothstep(-.05,.75,dir.y));
@@ -71,7 +73,7 @@ export class Cenario {
        float feixe=pow(.5+.5*sin(aa*18.+fbm(ci*3.1+uT*.2)*7.),3.);
        vec3 ouro=mix(vec3(1.,.97,.88),vec3(.98,.72,.36),smoothstep(.02,.85,rr+nuv*.30));ouro+=feixe*.22*smoothstep(1.1,.1,rr);ouro=mix(ouro,vec3(.56,.42,.42),smoothstep(.55,.85,nuv)*smoothstep(.25,.7,rr)*.55);
        float ab=smoothstep(rr-.25,rr+.05,uAbre*1.7)*smoothstep(0.,.06,uAbre);col=mix(col,ouro,ab);
-       gl_FragColor=vec4(col*uTinta+uClarao,1.);}`,
+       gl_FragColor=vec4(cinza(col,dir)*uTinta+uClarao,1.);}`,
     });
     this.uS = this.matCeu.uniforms; this.nFuro = 0;
     const m = new T.Mesh(g, this.matCeu); m.renderOrder = -10; m.frustumCulled = false; this.cena.add(m);
@@ -81,7 +83,7 @@ export class Cenario {
     const g = new T.CircleGeometry(460, 72, 0, Math.PI); g.rotateX(-Math.PI / 2); g.translate(0, 0, 8);
     this.matGrama = new T.ShaderMaterial({
       uniforms: { ...uni }, vertexShader: VPOS, toneMapped: false,
-      fragmentShader: `uniform float uT,uSoproR,uBrasa;uniform vec4 uSopro,uVala;varying vec3 vW;varying vec2 vU;${RUIDO}${LUZGL}${NOITEGL}
+      fragmentShader: `uniform float uT,uSoproR,uBrasa;uniform vec3 uBrasaC;uniform vec4 uSopro,uVala;varying vec3 vW;varying vec2 vU;${RUIDO}${LUZGL}${NOITEGL}
       void main(){vec2 p=vW.xz;vec3 quente=vec3(0.);float d=length(p);
        float a=fbm(p*.045),b=fbm(p*.9),c=fbm(p*vec2(9.,5.));
        float fx=smoothstep(-.12,.12,sin((p.x+2.2)*.70)*1.);// faixas do corte
@@ -100,7 +102,7 @@ export class Cenario {
        float w=length(p-uSopro.xz);float on=exp(-pow((w-uSoproR)/9.,2.))*uSopro.w;col+=vec3(.22,.24,.12)*on*(1.-cam)*(.5+.5*c);
        col=mix(col,vec3(.60,.68,.60),smoothstep(170.,460.,d)*.55);
        // rastro queimado deixado pelo feixe
-       if(uVala.w>.001){float t=clamp((-p.y-5.)/143.,0.,1.);float w=mix(1.1,uVala.z,t);float q=abs(p.x-mix(uVala.x,uVala.y,t))/w+(fbm(p*.55)-.5)*.75;float v=smoothstep(1.,.72,q)*step(p.y,-4.)*uVala.w;vec3 te=mix(vec3(.105,.080,.062),vec3(.235,.180,.135),fbm(p*2.3));float ra=smoothstep(.09,.0,abs(fbm(p*1.1+7.)-.48));col=mix(col,te,v);col*=1.+.25*smoothstep(.25,.0,abs(q-.92))*v;quente=(vec3(1.,.34,.10)*ra*1.3+vec3(1.,.45,.16)*smoothstep(.20,.0,abs(q-.86))*.9)*v*uBrasa;}
+       if(uVala.w>.001){float t=clamp((-p.y-5.)/143.,0.,1.);float w=mix(1.1,uVala.z,t);float q=abs(p.x-mix(uVala.x,uVala.y,t))/w+(fbm(p*.55)-.5)*.75;float v=smoothstep(1.,.72,q)*smoothstep(-2.6,-6.4,p.y+(fbm(p*1.3)-.5)*3.)*uVala.w;vec3 te=mix(vec3(.105,.080,.062),vec3(.235,.180,.135),fbm(p*2.3));float ra=smoothstep(.09,.0,abs(fbm(p*1.1+7.)-.48));col=mix(col,te,v);col*=1.+.25*smoothstep(.25,.0,abs(q-.92))*v;quente=(uBrasaC*ra*1.3+(uBrasaC+.06)*smoothstep(.20,.0,abs(q-.86))*.9)*v*uBrasa;}
        vec3 l=luzFx(vW);col=ambiente(col,vW)+col*l+quente;
        // luz ondulada no fundo do mar
        float q=pow(1.-abs(fbm(p*.22+uT*.25)-fbm(p*.22-uT*.21+9.))*2.3,6.);col+=uMar*vec3(.25,.55,.50)*max(q,0.)*.5*smoothstep(160.,20.,d);

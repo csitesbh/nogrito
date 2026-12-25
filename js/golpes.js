@@ -7,6 +7,7 @@ import { RELOGIO } from './casarao.js';
 import { zig } from './efeitos.js';
 import * as ON from './modelo-onca.js';
 import { gigantes, descida } from './gigantes.js';
+import { desenhados } from './energia.js';
 
 const Y = V(0, 1, 0), FZ = V(0, 0, 1);
 const b64 = (s, A) => { const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)); return new A(b.buffer); };
@@ -50,9 +51,11 @@ export const ARMAS = [
 ];
 const G = (id, arma, nome, falas, custo, forca, dica, roda, o = {}) => ({ id, arma, nome, falas, custo, forca, dica, roda, ...o });
 
+const DE = desenhados(G);
 const GI = gigantes(G);
 export const GOLPES = [
   // ================= mãos livres =================
+  DE.purple, DE.maxenergy,
   GI.feixao,
   G('voz', 'maos', 'Voz de Trovão', ['voz de trovao', 'vos de trovao', 'trovao'], 18, 3, 'O grito vira um túnel de anéis de ar', function* (j) {
     const m = j.mira(); j.maos.faz([[0, 'megafone', 'megafone', .20, 'sai'], [.62, 'empurra', 'empurra', .13, 'volta']]); j.som.toca('carga', .9);

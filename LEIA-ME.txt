@@ -2,11 +2,17 @@ NO GRITO
 
 Como colocar no ar pelo GitHub Pages:
 1. Crie um repositório novo e suba tudo o que está dentro desta pasta (index.html, css, js e img).
-   Se já tinha subido a versão anterior, apague os arquivos antigos e suba estes no lugar.
+   Para atualizar uma versão que já está lá: Add file > Upload files, suba estes por cima e aperte Commit changes.
+   Pelo celular, entre em cada pasta do repositório (js, css, img) e suba os arquivos da pasta de mesmo nome.
+   Espere uns 2 minutos e abra o jogo de novo. Se aparecer o antigo, abra numa guia anônima.
 2. Em Settings > Pages, escolha a branch main e a pasta raiz.
 3. Abra o endereço no Chrome do celular ou do computador e aceite o microfone.
 
-Golpes gigantes novos:
+Golpes novos:
+- Purple! (mãos livres)
+- Max Energy! (mãos livres)
+
+Golpes gigantes:
 - Feixão de Luz! (mãos livres)
 - Apaga Tudo! (varinha)
 - Mil Cortes! (faca)

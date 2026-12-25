@@ -122,11 +122,11 @@ function arma(k) { if (S.ocupado || !S.jogando) return; if (S.arma === k) return
 function fimDaCasa() {
   if (S.caida) return; S.caida = 1; casa.derruba(6); S.pontos += 500 * S.combo; aviso(`Casarão no chão! +${500 * S.combo}`, 'otimo'); som.toca('mosca'); if (S.modo === 'livre') { setTimeout(() => S.caida && $('refaz').classList.add('on'), 1500); } else rot.roda((function* () { yield 1.6; refaz(); })()); hud();
 }
-function refaz() { if (casa.volta) return; $('refaz').classList.remove('on'); S.caida = 0; S.usados = {}; chamas.length = 0; som.toca('remonta'); casa.remonta(2.6); cenario.cura(2.4); }
+function refaz() { if (casa.volta) return; $('refaz').classList.remove('on'); S.caida = 0; S.usados = {}; chamas.length = 0; j.limpaChao?.(); som.toca('remonta'); casa.remonta(2.6); cenario.cura(2.4); }
 
 // ---------- modos ----------
 function zera(fica) { // interrompe golpe em andamento e devolve o mundo ao normal
-  rot.limpa(); telao.fecha(); if (!fica) cenario.inteira(); S.mestre = false; S.luzMao = 1; cam.position.set(0, 1.7, 0); $('hud').classList.remove('some'); S.final = null; palco.clear(); palcoV.clear(); fx.limpa(); S.ocupado = null; S.fila = null; j.livre = false; j.dobro = false; j.noite = 0; escala = 1; escT = 0; zoomT = 0; tremeA = 0; look.auto = null; som.calados = false; chamas.length = 0; flor.alvo = 0;
+  rot.limpa(); telao.fecha(); if (!fica) cenario.inteira(); S.mestre = false; S.luzMao = 1; cam.position.set(0, 1.7, 0); $('hud').classList.remove('some'); S.final = null; j.limpaChao = null; palco.clear(); palcoV.clear(); fx.limpa(); uni.uCz.value.set(0, 0); S.ocupado = null; S.fila = null; j.livre = false; j.dobro = false; j.noite = 0; escala = 1; escT = 0; zoomT = 0; tremeA = 0; look.auto = null; som.calados = false; chamas.length = 0; flor.alvo = 0;
   for (const u of ['uMar', 'uNoite', 'uLuz', 'uClarao']) uni[u].value = 0; uni.uTinta.value.setRGB(1, 1, 1); cenario.matCeu.uniforms.uAbre.value = 0; casa.g.set(0, -12, 0); casa.poco = null; casa.fatia = null; casa.quando = []; for (const u in casa.uni) if (u !== 'uCentro') casa.uni[u].value = 0; if (j.maoGigante) j.maoGigante.g.visible = false;
   for (const i of ['nome', 'sub', 'aviso', 'verso']) $(i).classList.remove('vai'); $('veu').style.opacity = 0; maos.tremor = 0; maos.fila = []; if (maos.A) { maos.A.eclipse.desperta(false); maos.A.fios.liga = 1; maos.arma.g.visible = true; }
 }

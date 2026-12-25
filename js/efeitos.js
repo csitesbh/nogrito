@@ -57,7 +57,7 @@ export class Efeitos {
       ...mPre, uniforms: { ...uni, t: { value: te } }, vertexShader: VQ,
       fragmentShader: `uniform sampler2D t;varying vec2 vU;varying vec4 vC,vD;
       vec4 q(float f,vec2 u){f=clamp(floor(f),0.,63.);return texture2D(t,vec2((mod(f,8.)+u.x)/8.,1.-(floor(f/8.)+1.-u.y)/8.));}
-      void main(){vec2 u=clamp(vU*.5+.5,.01,.99);float f=vD.z*62.;vec4 a=q(f,u),b=q(f+1.,u);float k=fract(f);float al=mix(a.a,b.a,k);vec3 c=mix(a.rgb*a.a,b.rgb*b.a,k);float br=1.+1.1*exp(-vD.z*6.);c*=mix(vec3(1.),vC.rgb,clamp(1.6-vD.z*3.,0.,1.));gl_FragColor=vec4(c*br*vC.a,al*vC.a);}`,
+      void main(){vec2 u=clamp(vU*.5+.5,.01,.99);float f=vD.z*62.;vec4 a=q(f,u),b=q(f+1.,u);float k=fract(f);float al=mix(a.a,b.a,k);vec3 c=mix(a.rgb*a.a,b.rgb*b.a,k);float br=1.+1.1*exp(-vD.z*6.);c*=mix(vec3(1.),vC.rgb,clamp(1.6-vD.z*3.,0.,1.));c*=1.-vD.w*smoothstep(.16,.5,vD.z);gl_FragColor=vec4(c*br*vC.a,al*vC.a);}`,
     }), 14);
 
     // anéis (som, choque)
@@ -95,7 +95,7 @@ export class Efeitos {
   }
   explosao(p, tam = 8, o = {}) {
     const c = this.cor(o.cor || '#ffffff'), n = o.n ?? 3;
-    for (let i = 0; i < n; i++) { const k = i ? sorte(.55, .9) : 1; this.fogo.novo({ x: p.x + (i ? sorte(-.6, .6) * tam : 0), y: p.y + (i ? sorte(-.4, .6) * tam : 0), z: p.z + (i ? sorte(0, .5) * tam : tam * .3), vy: 1.2, t0: tam * 1.25 * k, t1: tam * 1.75 * k, d: (o.dur ?? 1.9) * sorte(.85, 1.2), r: sorte(6.28), ...c, some: 6 }); }
+    for (let i = 0; i < n; i++) { const k = i ? sorte(.55, .9) : 1; this.fogo.novo({ x: p.x + (i ? sorte(-.6, .6) * tam : 0), y: p.y + (i ? sorte(-.4, .6) * tam : 0), z: p.z + (i ? sorte(0, .5) * tam : tam * .3), vy: 1.2, t0: tam * 1.25 * k, t1: tam * 1.75 * k, d: (o.dur ?? 1.9) * sorte(.85, 1.2), r: sorte(6.28), ...c, some: 6, f0: o.escuro || 0 }); }
     this.luz(p, tam * 3.6, o.luz || '#ffd9a0', .28, .9); this.faisca(p, 46, { cor: o.fagulha || '#ffab4a', vel: tam * 3.6, esp: tam * .3, vida: 1.5, tam: tam * .028 + .05, sobe: tam * .7 });
     this.poeira(p.x, p.y, p.z + tam * .3, 7, tam * .85, o.fumaca || '#8d8379', { vel: 3, sobe: 2 }); acende(p, o.luz || '#ffb066', o.forca ?? 3.2, tam * 4.5, .7); if (o.anel !== 0) this.anel(p, V(0, 0, 1), tam * .5, tam * 5, .55, o.anelCor || '#ffe6c4', { esp: .12, a: .55 });
   }

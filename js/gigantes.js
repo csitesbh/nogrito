@@ -44,7 +44,7 @@ function* feixao(j) {
   }
   casa.uni.uTremor.value = 0; j.tremor(0); j.treme(0); yield .20; // um instante de silêncio
   const o = j.boca(.62), F = feixeVolume(j, j.movel), B = clarao(j), dir = alvo.clone().sub(o).normalize(), D = o.distanceTo(alvo); F.u.uAp.value.copy(o); F.u.uAx.value.copy(dir); B.m.position.copy(o).addScaledVector(dir, D * 1.16); B.m.lookAt(j.olho);
-  j.maos.faz([[0, 'grita', 'grita', .10, 'volta']]); j.maos.soco = 1.2; j.som.toca('feixao'); j.som.toca('boom', .9); j.uni.uClarao.value = .45; j.cenario.sopro(0, -4, 1.6); const vala = uni.uVala.value; if (!m.fora) vala.set(o.x, alvo.x, 1, 1);
+  j.maos.faz([[0, 'grita', 'grita', .10, 'volta']]); j.maos.soco = 1.2; j.som.toca('feixao'); j.som.toca('boom', .9); j.uni.uClarao.value = .45; j.cenario.sopro(0, -4, 1.6); const vala = uni.uVala.value; uni.uBrasaC.value.set('#ff5a1a'); uni.uFuC.value.set('#ff8038'); if (!m.fora) vala.set(o.x, alvo.x, 1, 1);
   const fases = [[.10, 8, 30, 1], [.45, 17, 26], [.80, 27, 26], [1.15, 38, 24], [1.60, 60, 22]]; let fi = 0, cresce = false, an = 0;
   for (let t = 0; t < 3.0; t += j.dt) {
     const ab = curva.sai(lim((t - .16) / 1.25)), fe = 1 - curva.entra(lim((t - 2.55) / .45)), pul = 1 + .05 * Math.sin(t * 47) + .03 * Math.sin(t * 83); F.u.uK.value = Math.min(400, 6 + t * 1500); F.u.uR.value = mist(.016, .285, ab) * fe * pul; F.u.uA.value = (.95 + .12 * Math.sin(t * 60)) * Math.min(1, fe * 1.5); B.u.uA.value = lim((t - .1) / .25) * fe; B.u.uR.value = mist(.05, .60, ab) * (.4 + .6 * fe) * pul;
