@@ -9,7 +9,7 @@ export const RELOGIO = V(0, 28.7, Z + 1);
 export class Casarao {
   constructor(cena, fx, som) {
     this.fx = fx; this.som = som; this.pecas = []; this.vivas = []; this.quando = [];
-    this.uni = { uDanca: { value: 0 }, uTremor: { value: 0 }, uVidro: { value: 0 }, uAmassa: { value: 0 }, uCentro: { value: 0 } };
+    this.uni = { uDanca: { value: 0 }, uTremor: { value: 0 }, uVidro: { value: 0 }, uAmassa: { value: 0 }, uCentro: { value: 0 }, uSil: { value: 0 } };
     this.monta(); this.malha(cena); this.liga();
     this.monte = new Float32Array(64 * 40); // altura do entulho
     this.g = V(0, -12, 0); this.poco = null; this.contaTotal = this.pecas.filter(p => p.conta).length; this.caiu = 0;
@@ -106,7 +106,7 @@ export class Casarao {
        if(iP.w<.5){float k=clamp(w.y/18.,0.,2.4);w.x+=uDanca*(sin(uT*7.+w.y*.10)*2.6*k+sin(uT*14.+w.x*.12)*.4);w.y+=uDanca*abs(sin(uT*7.))*1.6*step(1.,w.y)*(.4+.6*sin(w.x*.1+uT*3.));w.x+=uTremor*sin(uT*90.+rp.y*3.+rp.x)*.22;w.y+=uTremor*cos(uT*83.+rp.x*2.)*.16;
         if(uAmassa>0.){vec3 ce=vec3(0.,9.,-153.);vec3 d=w-ce;float r=sin(d.x*.55+d.y*.8)*cos(d.y*.6-d.x*.3);w=ce+d*mix(1.,.16,uAmassa)+vec3(sin(d.y*1.3),cos(d.x*1.1),r)*uAmassa*(1.-uAmassa*.6)*7.;}}
        vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-      fragmentShader: `uniform sampler2D casa,varanda,dentro;uniform float uT,uVidro,uCentro;varying vec3 vR,vW,vN,vC,vL;varying vec4 vT;varying float vS,vF;${RUIDO}${LUZGL}${NOITEGL}
+      fragmentShader: `uniform sampler2D casa,varanda,dentro;uniform float uT,uVidro,uCentro,uSil;varying vec3 vR,vW,vN,vC,vL;varying vec4 vT;varying float vS,vF;${RUIDO}${LUZGL}${NOITEGL}
       void main(){vec2 u=vec2(vR.x/-vR.z*150.+62.,(vR.y-1.7)/-vR.z*150.+5.)/vec2(124.,52.);vec3 col;vec3 n=normalize(vN);float jan=0.;
        bool mold=vT.y<1.5||vT.y>2.5&&uCentro<.5;
        vec3 sol=normalize(vec3(.84,.40,.36));float lam=.34+.95*max(dot(n,sol),0.)+.16*n.y;
@@ -124,16 +124,16 @@ export class Casarao {
        vec3 vid=mix(vec3(.46,.72,.86),vec3(.93,.99,1.),pow(.5+.5*sin(vR.x*1.7+vR.y*2.3+floor(vR.x/1.25)*2.1+uT*.7),7.));vid=mix(vid,col*1.2,.32);col=mix(col,vid,uVidro*.92);
        vec3 c0=col;col=ambiente(col,vW);col+=vec3(1.,.66,.28)*jan*uNoite*(1.-vS)*(.75+.25*sin(floor(vR.x*.25)*7.+floor(vR.y*.2)*3.))*1.05;
        col+=c0*luzFx(vW)*(vS>.5?.55+.6*max(n.z,0.):1.);
-       gl_FragColor=vec4(col,1.);}`,
+       col=mix(col,vec3(.115,.040,.022)+vec3(1.,.50,.18)*pow(1.-abs(n.z),2.)*.55*(.4+.6*vS),uSil);gl_FragColor=vec4(col,1.);}`,
     });
     this.m = new T.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 0; cena.add(this.m);
     // entulho miúdo que fica no chão
     const N = 900, ge = new T.IcosahedronGeometry(1, 0), gi = new T.InstancedBufferGeometry(); gi.setAttribute('position', ge.attributes.position); gi.setAttribute('normal', ge.attributes.normal);
     this.eA = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.eB = new T.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.eA.setUsage(T.DynamicDrawUsage); this.eB.setUsage(T.DynamicDrawUsage); gi.setAttribute('a', this.eA); gi.setAttribute('b', this.eB); gi.instanceCount = N; this.eN = N; this.eI = 0; this.miudo = Array.from({ length: N }, () => ({ v: [0, 0, 0], vivo: 0 }));
     const em = new T.Mesh(gi, new T.ShaderMaterial({
-      uniforms: { ...uni }, toneMapped: false,
+      uniforms: { ...uni, uSil: this.uni.uSil }, toneMapped: false,
       vertexShader: `attribute vec4 a,b;varying vec3 vN,vW,vC;void main(){float r=b.x,s=a.w;vec3 p=position*vec3(1.2,.8,1.)*s;float c=cos(r),q=sin(r);mat3 A=mat3(c,q,0.,-q,c,0.,0.,0.,1.),B=mat3(1.,0.,0.,0.,c,q,0.,-q,c);p=A*B*p;vN=A*B*normal;vC=b.yzw;vec4 w=vec4(p+a.xyz,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader: `varying vec3 vN,vW,vC;${LUZGL}${NOITEGL}void main(){vec3 n=normalize(vN);float l=.42+.85*max(dot(n,normalize(vec3(.84,.40,.36))),0.)+.18*n.y;vec3 c=vC*l;gl_FragColor=vec4(ambiente(c,vW)+c*luzFx(vW),1.);}`,
+      fragmentShader: `uniform float uSil;varying vec3 vN,vW,vC;${LUZGL}${NOITEGL}void main(){vec3 n=normalize(vN);float l=.42+.85*max(dot(n,normalize(vec3(.84,.40,.36))),0.)+.18*n.y;vec3 c=vC*l;gl_FragColor=vec4(mix(ambiente(c,vW)+c*luzFx(vW),vec3(.20,.07,.03),uSil),1.);}`,
     })); em.frustumCulled = false; cena.add(em);
   }
 

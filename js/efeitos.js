@@ -126,7 +126,7 @@ export class Efeitos {
     f.aponta(o.de, o.ate); this.feixes.push(f); return f;
   }
 
-  limpa() { for (const f of [...this.feixes]) f.tira(); this.feixes = []; this.fi = []; this.an = []; }
+  limpa() { for (const s of [this.brilho, this.fumo, this.fogo]) for (const p of s.p) p.v = 0; for (const f of [...this.feixes]) f.tira(); this.feixes = []; this.fi = []; this.an = []; }
 
   passo(dt) {
     this.brilho.passo(dt); this.fumo.passo(dt); this.fogo.passo(dt); this.feixes = this.feixes.filter(f => f.vivo);

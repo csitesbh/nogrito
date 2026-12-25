@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>No Grito</title>
-<meta name="claude:search" content="Jogo em primeira pessoa em português: a pessoa grita o nome do golpe, as mãos fazem o gesto e um casarão desmonta peça por peça. Tem dez armas, golpes de luz, espada que vira noite, onça de luz, pontos por mira e duelo de dois jogadores. Cenário de gramado, montanhas e casarão branco de janelas azuis.">
+<meta name="claude:search" content="Jogo em primeira pessoa em português: a pessoa grita o nome do golpe, as mãos fazem o gesto e um casarão desmonta peça por peça. Tem dez armas, feixe de luz que fura a montanha, mundo cortado ao meio, borracha gigante, reino do cordel, volta de Jesus, onça de luz, pontos por mira e duelo de dois jogadores. Cenário de gramado, montanhas e casarão branco de janelas azuis.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#7fb2e0;font:500 16px/
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #tela{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #veu,#hud,.painel{position:fixed;inset:0}#veu{pointer-events:none;opacity:0;z-index:3}
-#hud{pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #0009}.jogo #hud{opacity:1}.jogo #hud button{pointer-events:auto}
+#hud{pointer-events:none;z-index:4;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #0009}.jogo #hud{opacity:1}.jogo #hud.some{opacity:0}.jogo #hud button{pointer-events:auto}
 .topo{position:absolute;top:calc(10px + var(--seg-t));left:calc(14px + env(safe-area-inset-left,0px));right:calc(14px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:1fr minmax(120px,340px) 1fr;gap:12px;align-items:start}
 #pontos{font:400 30px/1 var(--t)}#combo{font:400 22px/1 var(--t);color:#ffd34d;margin-left:6px}#vez{display:block;font-size:14px;font-weight:700}
 .barra{height:16px;border-radius:4px;background:#0b1c4bb0;border:2px solid var(--cal);overflow:hidden;box-shadow:0 2px 6px #0004}.barra i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#e2562a 0 18px,#c9411a 18px 20px);transition:width .25s}
@@ -27,6 +27,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 #nome{top:15%;font:400 clamp(32px,7vw,74px)/1 var(--t);-webkit-text-stroke:.09em var(--noite);paint-order:stroke fill;text-shadow:.05em .07em 0 var(--telha);padding:0 12px}#nome.vai{animation:nome 1.35s cubic-bezier(.2,1.2,.3,1)}
 @keyframes nome{0%{opacity:0;transform:translateX(-38%) skewX(-16deg) scale(1.5)}14%,70%{opacity:1;transform:skewX(-7deg)}100%{opacity:0;transform:translateX(9%) skewX(-7deg)}}
 #sub{top:calc(15% + clamp(42px,8.4vw,90px));font-weight:800;font-size:clamp(17px,2.6vw,26px)}#sub.chao{top:69%}#sub.vai{animation:sub 3s}@keyframes sub{12%,80%{opacity:1}}
+#verso{text-wrap:balance;position:fixed;left:0;right:0;z-index:5;pointer-events:none;text-align:center;opacity:0;bottom:16%;font:400 clamp(20px,3.6vw,38px)/1.2 var(--t);color:#fff;text-shadow:0 2px 10px #4a2500cc,0 0 2px #4a2500;padding:0 18px}#verso small{display:block;font:700 clamp(15px,1.8vw,19px)/1.3 Figtree,system-ui,sans-serif;margin-top:6px}#verso.vai{animation:verso 3.4s ease}@keyframes verso{14%,82%{opacity:1}}
 #aviso{top:64%;font:400 clamp(18px,3.2vw,30px)/1.1 var(--t);transition:opacity .25s,transform .25s;transform:translateY(8px)}#aviso.vai{opacity:1;transform:none}#aviso.otimo{color:#ffd34d}#aviso.ruim{color:#ffb39c}
 .baixo{position:absolute;left:0;right:0;bottom:calc(8px + var(--seg-b));display:grid;gap:7px;justify-items:center;padding:0 max(8px,env(safe-area-inset-left,0px))}
 #golpes{display:flex;gap:7px;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:2px 6px;pointer-events:auto}#golpes::-webkit-scrollbar,#armas::-webkit-scrollbar{display:none}
@@ -40,6 +41,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .modos{display:grid;gap:10px;width:min(360px,100%)}.modos button,.bts button{min-height:56px;border-radius:12px;padding:8px 18px;text-align:left;background:#0b1c4bd0;border:2px solid #fffb;font-weight:700;display:grid;align-content:center}.modos button b,.g{font:400 20px/1.15 var(--t)}.modos button span{font:500 15px/1.3 Figtree,system-ui,sans-serif;opacity:.95}.modos .g,.bts .g{background:var(--telha);border-color:#fff}
 #querovoz{grid-template-columns:26px 1fr;gap:10px;align-items:center;min-height:48px}#querovoz::before{content:'';width:24px;height:24px;border-radius:6px;border:2px solid #fff}#querovoz[aria-pressed=true]::before{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9411a' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/contain}#recorde{font-weight:700;margin:0;min-height:1.4em}
 #fim,#pausa{place-content:center;background:#0c1c4df2;gap:16px}.pausa #hud,.pausa #menu{opacity:0}#fim h2,#pausa h2{font:400 clamp(28px,6vw,48px)/1.05 var(--t);margin:0}.res{display:flex;flex-wrap:wrap;gap:14px 34px}.res p{margin:0;display:grid}.res b{font:400 44px/1.1 var(--t);color:#ffd34d}.bts{display:flex;flex-wrap:wrap;gap:10px}
+#fim.luz{background:radial-gradient(120% 90% at 50% 20%,#fffdf4,#fff1cd 45%,#f3cf86);color:#47290a;justify-items:center;text-align:center}#fim.luz h2{color:#7a4208}#fim.luz .vs{text-wrap:balance;margin:0;max-width:22em;font-size:clamp(18px,2.6vw,24px);font-weight:700}#fim.luz .vs small{display:block;font-size:16px;font-weight:500;margin-top:4px}#fim.luz .res{justify-content:center}#fim.luz .res b{color:#b4530f}#fim.luz .bts button{background:#fffaf0;border-color:#b4530f}#fim.luz .bts .g{background:#b4530f;color:#fff}
 #pausa{place-content:start center;grid-template-columns:min(860px,100%)}#lista{columns:260px;column-gap:28px}#lista section{break-inside:avoid;margin-bottom:16px}#lista h3{font:400 17px/1.2 var(--t);margin:0 0 4px;color:#ffd34d}#lista dl,#lista dd{margin:0}#lista dl div{padding:5px 0;border-top:1px solid #fff3}#lista dt{font-weight:800}#lista dd{font-size:15px;opacity:.92}
 #carga{position:fixed;inset:0;display:grid;place-content:center;z-index:9;background:var(--anil);font:400 22px/1.3 var(--t);text-align:center;padding:24px;transition:opacity .5s}.pronto #carga{opacity:0;pointer-events:none}
 @media(max-width:640px){.topo{grid-template-columns:auto 1fr auto;gap:10px}#pontos{font-size:23px}.dir button{width:42px;height:42px}.dir{gap:6px}#menu{background:linear-gradient(180deg,#0c1c4dc0,#0c1c4d22 42%,#0c1c4d99)}#armas button{width:50px;height:50px}#nome{top:17%}#sub{top:calc(17% + 52px)}}
@@ -63,6 +65,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
   <button id="refaz">Reconstruir o casarão</button>
   <div class="baixo"><div class="fol">Fôlego<div class="barra"><i id="fol" style="width:100%"></i></div></div><div id="golpes"></div><div id="armas"></div></div>
 </div>
+<div id="verso" role="status"></div>
 <div class="painel" id="menu">
   <div><h1>No Grito</h1><p class="d">Você grita o golpe, suas mãos fazem e o casarão lá na frente desmonta. Mire no relógio da torre.</p></div>
   <div class="modos"><button class="g" data-modo="livre"><b>Jogar livre</b><span>Sem tempo, para testar todos os golpes</span></button><button data-modo="desafio"><b>Desafio de 60 segundos</b><span>O máximo de pontos antes do fim</span></button><button data-modo="duelo"><b>Duelo</b><span>Dois jogadores, um minuto para cada</span></button><button id="querovoz" aria-pressed="true"><span>Ligar o microfone e jogar gritando</span></button><p id="recorde"></p></div>

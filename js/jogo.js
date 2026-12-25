@@ -8,6 +8,8 @@ import { Maos } from './maos.js';
 import { GOLPES, ARMAS, fogos } from './golpes.js';
 import { Som } from './som.js';
 import { Voz } from './voz.js';
+import { Telao } from './telao.js';
+import { figuraTex } from './gigantes.js';
 
 const $ = i => document.getElementById(i);
 const movel = matchMedia('(pointer:coarse)').matches; const teste = location.hash === '#teste';
@@ -18,8 +20,8 @@ const r = new T.WebGLRenderer({ canvas: $('tela'), antialias: true, powerPrefere
 r.autoClear = false; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.02;
 const q = { movel, capim: movel ? 2600 : 6500 };
 const cena = new T.Scene(), cam = new T.PerspectiveCamera(50, 1, .05, 3200); cam.position.set(0, 1.7, 0); cam.rotation.order = 'YXZ';
-const cenario = new Cenario(cena, q), fx = new Efeitos(cena, q), som = new Som(), casa = new Casarao(cena, fx, som), maos = new Maos(r, q), rot = new Roteiros();
-const palco = new T.Group(); cena.add(palco); // tudo que um golpe põe no mundo mora aqui, para limpar de uma vez
+const cenario = new Cenario(cena, q), fx = new Efeitos(cena, q), som = new Som(), casa = new Casarao(cena, fx, som), maos = new Maos(r, q), rot = new Roteiros(), telao = new Telao(r, q);
+const palco = new T.Group(), palcoV = new T.Group(); cena.add(palco); maos.cena.add(palcoV); // tudo que um golpe põe no mundo mora aqui, para limpar de uma vez
 const porId = Object.fromEntries(GOLPES.map(g => [g.id, g]));
 
 // ---------- estado ----------
@@ -27,7 +29,7 @@ const S = { modo: null, jogando: false, pausa: false, arma: 'maos', golpe: {}, p
 const look = { y: 0, p: .06, vy: 0, vp: 0, ay: 0, ap: .06, auto: null }; let ks = 1, escala = 1, escT = 0, tremeA = 0, zoomA = 0, zoomT = 0, zoomD = 1, zoomF = 1, t = 0, dtJ = 0;
 
 const j = {
-  cena: palco, vista: maos.cena, cam, casa, fx, maos, som, cenario, uni, olho: cam.position, dt: 0, noite: 0, dobro: false, livre: false,
+  cena: palco, vista: palcoV, telao, cam, casa, fx, maos, som, cenario, uni, olho: cam.position, dt: 0, noite: 0, dobro: false, livre: false,
   roda: g => rot.roda(g),
   dir: () => V(0, 0, -1).applyQuaternion(cam.quaternion),
   daVista: p => V(p.x * ks, p.y * ks, p.z).applyQuaternion(cam.quaternion).add(cam.position),
@@ -65,7 +67,8 @@ const j = {
   nevoaPreta(p, n, tam = .22) { for (let i = 0; i < n; i++) fx.fumo.novo({ x: p.x + sorte(-.4, .4) * tam, y: p.y + sorte(-.4, .4) * tam, z: p.z + sorte(-.3, .3) * tam, vx: sorte(-1, 1) * tam, vy: sorte(.1, 1.2) * tam, vz: sorte(-1, .6) * tam, d: sorte(1, 2.2), t0: tam * .6, t1: tam * sorte(1.6, 3), cr: .055, cg: .03, cb: .11, a: .7, ar: .8, vr: sorte(-.8, .8), k: (Math.random() * 8) | 0, ent: .1 }); },
   escuro(a, d) { const e = $('veu'); e.style.transition = 'none'; e.style.background = '#05030d'; e.style.opacity = a; void e.offsetWidth; e.style.transition = `opacity .25s ${d}s`; e.style.opacity = 0; },
   branco(a, d) { const e = $('veu'); e.style.transition = 'none'; e.style.background = '#fffaf0'; e.style.opacity = a; void e.offsetWidth; e.style.transition = `opacity ${d}s .3s ease-in`; e.style.opacity = 0; },
-  flores(k) { flor.alvo = k; }, volta() { maos.volta(.4); },
+  flores(k) { flor.alvo = k; }, volta() { maos.volta(.4); }, fim(f) { S.final = f; acaba(); }, movel, luzMao(v) { S.luzMao = v; },
+  titulo3(s, r) { const e = $('verso'); e.innerHTML = ''; e.append(s, Object.assign(document.createElement('small'), { textContent: r })); e.classList.remove('vai'); void e.offsetWidth; e.classList.add('vai'); }, hudSome(v) { $('hud').classList.toggle('some', !!v); },
 };
 const chamas = [];
 
@@ -107,7 +110,7 @@ function titulo(s) { const e = $('nome'); e.textContent = s + '!'; e.classList.r
 
 // ---------- soltar golpe ----------
 function solta(id, fonte) {
-  const g = porId[id]; if (!g || !S.jogando || S.pausa) return false; if (S.ocupado) { S.fila = { id, t: 2.2, fonte }; return false; } if (casa.volta) return false;
+  const g = porId[id]; if (!g || !S.jogando || S.pausa || S.mestre) return false; if (g.mestre) { const cs = casa.quando; zera(true); casa.quando = cs; S.mestre = true; S.folego = 100; } if (S.ocupado) { S.fila = { id, t: 2.2, fonte }; return false; } if (casa.volta) return false;
   if (g.unico && S.usados[id]) { aviso('Esse só vale uma vez por casarão', 'ruim'); return false; } if (g.noite && j.noite <= 0) { aviso('Primeiro grite “Anoitece!”', 'ruim'); return false; } if (g.custo > S.folego) { aviso('Sem fôlego! Respira um pouco', 'ruim'); som.toca('clique'); return false; }
   if (g.arma !== 'especial' && g.arma !== S.arma) { S.arma = g.arma; maos.troca(g.arma); pinta(); } else if (g.arma === 'especial' && maos.arma.nome !== 'maos') maos.troca('maos');
   S.golpe[S.arma === 'especial' || g.arma === 'especial' ? 'especial' : S.arma] = id; S.folego -= g.custo; if (g.unico) S.usados[id] = 1; const rep = S.ultimos.slice(-2).includes(id); S.combo = rep ? Math.max(1, S.combo - 1) : Math.min(5, S.combo + (S.ultimos.length ? 1 : 0)); S.comboT = 9; S.ultimos.push(id); titulo(g.nome); if (!g.noite && id !== 'anoitece' && g.arma !== 'eclipse' && j.noite > 0 && id === 'maranata') j.noite = .01;
@@ -119,22 +122,22 @@ function arma(k) { if (S.ocupado || !S.jogando) return; if (S.arma === k) return
 function fimDaCasa() {
   if (S.caida) return; S.caida = 1; casa.derruba(6); S.pontos += 500 * S.combo; aviso(`Casarão no chão! +${500 * S.combo}`, 'otimo'); som.toca('mosca'); if (S.modo === 'livre') { setTimeout(() => S.caida && $('refaz').classList.add('on'), 1500); } else rot.roda((function* () { yield 1.6; refaz(); })()); hud();
 }
-function refaz() { if (casa.volta) return; $('refaz').classList.remove('on'); S.caida = 0; S.usados = {}; chamas.length = 0; som.toca('remonta'); casa.remonta(2.6); }
+function refaz() { if (casa.volta) return; $('refaz').classList.remove('on'); S.caida = 0; S.usados = {}; chamas.length = 0; som.toca('remonta'); casa.remonta(2.6); cenario.cura(2.4); }
 
 // ---------- modos ----------
-function zera() { // interrompe golpe em andamento e devolve o mundo ao normal
-  rot.limpa(); palco.clear(); fx.limpa(); S.ocupado = null; S.fila = null; j.livre = false; j.dobro = false; j.noite = 0; escala = 1; escT = 0; zoomT = 0; tremeA = 0; look.auto = null; som.calados = false; chamas.length = 0; flor.alvo = 0;
+function zera(fica) { // interrompe golpe em andamento e devolve o mundo ao normal
+  rot.limpa(); telao.fecha(); if (!fica) cenario.inteira(); S.mestre = false; S.luzMao = 1; cam.position.set(0, 1.7, 0); $('hud').classList.remove('some'); S.final = null; palco.clear(); palcoV.clear(); fx.limpa(); S.ocupado = null; S.fila = null; j.livre = false; j.dobro = false; j.noite = 0; escala = 1; escT = 0; zoomT = 0; tremeA = 0; look.auto = null; som.calados = false; chamas.length = 0; flor.alvo = 0;
   for (const u of ['uMar', 'uNoite', 'uLuz', 'uClarao']) uni[u].value = 0; uni.uTinta.value.setRGB(1, 1, 1); cenario.matCeu.uniforms.uAbre.value = 0; casa.g.set(0, -12, 0); casa.poco = null; casa.fatia = null; casa.quando = []; for (const u in casa.uni) if (u !== 'uCentro') casa.uni[u].value = 0; if (j.maoGigante) j.maoGigante.g.visible = false;
-  for (const i of ['nome', 'sub', 'aviso']) $(i).classList.remove('vai'); $('veu').style.opacity = 0; maos.tremor = 0; maos.fila = []; if (maos.A) { maos.A.eclipse.desperta(false); maos.A.fios.liga = 1; maos.arma.g.visible = true; }
+  for (const i of ['nome', 'sub', 'aviso', 'verso']) $(i).classList.remove('vai'); $('veu').style.opacity = 0; maos.tremor = 0; maos.fila = []; if (maos.A) { maos.A.eclipse.desperta(false); maos.A.fios.liga = 1; maos.arma.g.visible = true; }
 }
 function comeca(modo, vez = 0) {
-  zera(); som.liga(); som.muda(!op.som); Object.assign(S, { modo, vez, jogando: true, pausa: false, pontos: 0, combo: 1, ultimos: [], folego: 100, tiros: 0, certos: 0, somaP: 0, usados: {}, caida: 0, fila: null, tempo: modo === 'livre' ? 0 : 60 }); if (!vez) S.placar = [];
+  zera(); if (maos.A) maos.volta(.4); som.liga(); som.muda(!op.som); Object.assign(S, { modo, vez, jogando: true, pausa: false, pontos: 0, combo: 1, ultimos: [], folego: 100, tiros: 0, certos: 0, somaP: 0, usados: {}, caida: 0, fila: null, tempo: modo === 'livre' ? 0 : 60 }); if (!vez) S.placar = [];
   if (casa.caiu || casa.vivas.length) { casa.remonta(1.4); som.toca('remonta'); } look.y = look.p = 0; look.p = .06; document.body.className = 'jogo'; $('vez').textContent = modo === 'duelo' ? `Jogador ${vez + 1}` : ''; $('rel').hidden = modo === 'livre'; $('refaz').classList.remove('on'); pinta(); if (modo !== 'livre') { S.jogando = false; rot.roda((function* () { for (const n of ['3', '2', '1']) { titulo(n); $('nome').textContent = n; som.toca('tique'); yield .75; } titulo('Grita'); som.toca('mosca'); S.jogando = true; })()); } else { titulo('Grita'); }
 }
 function acaba() {
-  S.jogando = false; S.placar.push({ p: S.pontos, a: S.tiros ? Math.round(S.certos / S.tiros * 100) : 0, m: S.certos ? Math.round(S.somaP / S.certos * 100) : 0 }); const rec = guarda.le('recorde', 0), u = S.placar.at(-1); const novo = u.p > rec; if (novo) guarda.poe('recorde', u.p); som.toca('sinos');
-  const duelo = S.modo === 'duelo', falta = duelo && S.vez === 0; let h = `<h2>${falta ? 'Agora é a vez do Jogador 2' : duelo ? (S.placar[0].p === S.placar[1].p ? 'Empate!' : `Jogador ${S.placar[0].p > S.placar[1].p ? 1 : 2} venceu!`) : novo && u.p ? 'Recorde novo!' : 'Acabou o tempo'}</h2><div class="res">${S.placar.map((x, i) => `<p>${duelo ? `<span>Jogador ${i + 1}</span>` : ''}<b>${x.p.toLocaleString('pt-BR')}</b><small>${x.a}% dos golpes pegaram, mira média ${x.m}%</small></p>`).join('')}</div>`;
-  h += `<div class="bts">${falta ? '<button class="g" data-fim="vez">Começar Jogador 2</button>' : `<button class="g" data-fim="${S.modo}">Jogar de novo</button>`}<button data-fim="menu">Menu</button></div>`; $('fim').innerHTML = h; setTimeout(() => { document.body.className = 'fim'; document.exitPointerLock?.(); }, 900);
+  S.jogando = false; S.placar.push({ p: S.pontos, a: S.tiros ? Math.round(S.certos / S.tiros * 100) : 0, m: S.certos ? Math.round(S.somaP / S.certos * 100) : 0 }); const rec = guarda.le('recorde', 0), u = S.placar.at(-1); const novo = u.p > rec; if (novo) guarda.poe('recorde', u.p); const F = S.final; S.final = null; if (!F) som.toca('sinos');
+  const duelo = S.modo === 'duelo' && !F, falta = duelo && S.vez === 0; $('fim').classList.toggle('luz', !!F); let h = F ? `<h2>${F.t}</h2><p class="vs">${F.v}<small>${F.r}</small></p><div class="res"><p><b>${u.p.toLocaleString('pt-BR')}</b><small>pontos até aqui</small></p></div>` : `<h2>${falta ? 'Agora é a vez do Jogador 2' : duelo ? (S.placar[0].p === S.placar[1].p ? 'Empate!' : `Jogador ${S.placar[0].p > S.placar[1].p ? 1 : 2} venceu!`) : novo && u.p ? 'Recorde novo!' : 'Acabou o tempo'}</h2><div class="res">${S.placar.map((x, i) => `<p>${duelo ? `<span>Jogador ${i + 1}</span>` : ''}<b>${x.p.toLocaleString('pt-BR')}</b><small>${x.a}% dos golpes pegaram, mira média ${x.m}%</small></p>`).join('')}</div>`;
+  h += `<div class="bts">${falta ? '<button class="g" data-fim="vez">Começar Jogador 2</button>' : `<button class="g" data-fim="${S.modo}">Jogar de novo</button>`}<button data-fim="menu">Menu</button></div>`; $('fim').innerHTML = h; setTimeout(() => { document.body.className = 'fim'; document.exitPointerLock?.(); }, F ? 200 : 900);
 }
 function menu() { zera(); if (casa.caiu) casa.remonta(1.6); if (maos.A) { S.arma = 'maos'; maos.troca('maos', true); } S.jogando = false; S.modo = null; document.body.className = 'menu'; document.exitPointerLock?.(); const x = guarda.le('recorde', 0); $('recorde').textContent = x ? `Recorde do desafio: ${x.toLocaleString('pt-BR')}` : ''; }
 
@@ -167,9 +170,9 @@ addEventListener('resize', tamanho);
 function passo(dt) {
   t += dt; if (escT > 0) { escT -= dt; if (escT <= 0) escala = 1; } const d = S.pausa ? 0 : dt * escala; j.dt = d; dtJ = d;
   if (S.pausa) return desenha();
-  if (S.jogando) { S.folego = Math.min(100, S.folego + dt * 13); $('fol').style.width = S.folego + '%'; if (S.comboT > 0 && !S.ocupado) { S.comboT -= dt; if (S.comboT <= 0 && S.combo > 1) { S.combo = 1; S.ultimos = []; hud(); } } if (S.modo !== 'livre') { const a = Math.ceil(S.tempo); S.tempo -= dt; const b = Math.max(0, Math.ceil(S.tempo)); if (b !== a) { $('rel').textContent = b; $('rel').classList.toggle('fim', b <= 10); if (b <= 5 && b > 0) som.toca('tique'); } if (S.tempo <= 0) acaba(); } if (S.fila) { S.fila.t -= dt; if (S.fila.t <= 0) S.fila = null; else if (!S.ocupado && !casa.volta) { const f = S.fila; S.fila = null; solta(f.id, f.fonte); } } }
+  if (S.jogando) { S.folego = Math.min(100, S.folego + dt * 13); $('fol').style.width = S.folego + '%'; if (S.comboT > 0 && !S.ocupado) { S.comboT -= dt; if (S.comboT <= 0 && S.combo > 1) { S.combo = 1; S.ultimos = []; hud(); } } if (S.modo !== 'livre' && !S.mestre) { const a = Math.ceil(S.tempo); S.tempo -= dt; const b = Math.max(0, Math.ceil(S.tempo)); if (b !== a) { $('rel').textContent = b; $('rel').classList.toggle('fim', b <= 10); if (b <= 5 && b > 0) som.toca('tique'); } if (S.tempo <= 0) acaba(); } if (S.fila) { S.fila.t -= dt; if (S.fila.t <= 0) S.fila = null; else if (!S.ocupado && !casa.volta) { const f = S.fila; S.fila = null; solta(f.id, f.fonte); } } }
   if (j.noite > 0) { j.noite -= dt; if (j.noite <= 0 && !S.ocupado) { rot.roda((function* () { maos.A.eclipse.desperta(false); hud(); for (let a = 0; a < 2.4; a += j.dt) { uni.uNoite.value = 1 - curva.dois(a / 2.4); yield 0; } uni.uNoite.value = 0; })()); } else if (j.noite <= 0) j.noite = .05; }
-  rot.passo(d); casa.passo(d); maos.passoTroca(dt); fx.passo(d); atualizaLuzes(d); cenario.atualiza(d, t);
+  rot.passo(d); telao.passo(d); casa.passo(d); maos.passoTroca(dt); fx.passo(d); atualizaLuzes(d); cenario.atualiza(d, t);
   for (let i = chamas.length - 1; i >= 0; i--) { const c = chamas[i]; c.v -= d; if (c.v <= 0) { chamas.splice(i, 1); continue; } if (Math.random() < d * 16) { fx.brilho.novo({ x: c.x + sorte(-1, 1) * c.s, y: c.y, z: c.z, vy: sorte(3, 7), d: sorte(.4, .9), t0: c.s * sorte(.8, 1.4), t1: c.s * .3, ...fx.cor(Math.random() < .5 ? '#ff7a24' : '#ffb23e'), a: .55, k: 0 }); } if (Math.random() < d * 5) fx.poeira(c.x, c.y + 3, c.z, 1, c.s * 1.3, '#4a4440', { sobe: 5, vida: 1.5, a: .5 }); if (Math.random() < d * 6) acende(V(c.x, c.y + 2, c.z + 3), '#ff8a3a', .5, 12, .3); }
   if (flor.v !== flor.alvo) { flor.v += lim(flor.alvo - flor.v, -d * .5, d * .5); flor.m.material.uniforms.uK.value = flor.v; flor.m.visible = flor.v > .01; }
   // câmera
@@ -182,8 +185,8 @@ function passo(dt) {
 const cEnv = [new T.Color('#cfe2ff'), new T.Color('#5a5fae'), new T.Color('#6fd8e0')];
 function desenha() {
   if (S.pula) return;
-  const n = uni.uNoite.value, m = uni.uMar.value; maos.hemi.color.copy(cEnv[0]).lerp(cEnv[1], n).lerp(cEnv[2], m); maos.hemi.intensity = mist(1.55, 1.15, n); maos.sol.intensity = 3.6 * (1 - n * .86) * (1 - m * .6); maos.cena.environmentIntensity = .55 * (1 - n * .6);
-  r.clear(); r.render(cena, cam); r.clearDepth(); r.render(maos.cena, maos.cam);
+  const n = uni.uNoite.value, m = uni.uMar.value; maos.hemi.color.copy(cEnv[0]).lerp(cEnv[1], n).lerp(cEnv[2], m); maos.hemi.intensity = mist(1.55, 1.15, n); maos.sol.intensity = 3.6 * (1 - n * .86) * (1 - m * .6); maos.cena.environmentIntensity = .55 * (1 - n * .6); const lm = S.luzMao ?? 1; if (lm < 1) { maos.hemi.intensity *= lm; maos.sol.intensity *= lm; maos.cena.environmentIntensity *= lm; }
+  r.clear(); if (!telao.mostra(cena, cam)) r.render(cena, cam); r.clearDepth(); r.render(maos.cena, maos.cam);
 }
 let ant = 0, med = 16, aj = 0;
 function laco(a) { requestAnimationFrame(laco); const dt = Math.min(.05, (a - ant) / 1000 || .016); ant = a; passo(dt); med += (dt * 1000 - med) * .04; aj += dt; if (aj > 2.5 && !document.hidden) { aj = 0; if (med > 24 && dpr > .75) { dpr = Math.max(.75, dpr * .86); tamanho(); } else if (med < 14 && dpr < Math.min(devicePixelRatio || 1, movel ? 1.6 : 1.75)) { dpr = Math.min(dpr * 1.08, Math.min(devicePixelRatio || 1, movel ? 1.6 : 1.75)); tamanho(); } } }
@@ -191,7 +194,7 @@ function laco(a) { requestAnimationFrame(laco); const dt = Math.min(.05, (a - an
 // ---------- carga ----------
 (async () => {
   montaBarra(); $('bsom').setAttribute('aria-pressed', op.som); $('btremor').setAttribute('aria-pressed', op.tremor); if (!voz.tem) { $('querovoz').setAttribute('aria-pressed', false); $('querovoz').disabled = true; $('querovoz').lastElementChild.textContent = 'Voz: só no Chrome'; }
-  await maos.carrega();
+  figuraTex(); await maos.carrega();
   const pedra = `float g=fbm3(vO*34.),h=fbm3(vO*120.);vec3 c=mix(vec3(.54,.49,.43),vec3(.96,.89,.78),g);c*=.60+.80*h;c*=1.-.55*smoothstep(.10,.0,abs(fbm3(vO*22.+3.)-.47));c=mix(c,vec3(.27,.40,.11)*(.6+.8*h),smoothstep(.25,.75,n.y+(g-.5)*1.4));`; const luzP = `float l=.34+.98*max(dot(n,normalize(vec3(.84,.40,.36))),0.)+.16*n.y;c*=l;gl_FragColor=vec4(ambiente(c,vW)+c*luzFx(vW),1.);`; const frag = `uniform float uT;varying vec3 vN,vW,vO;${RUIDO}${LUZGL}${NOITEGL}void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;{float a=fbm3(vO*70.),b=fbm3(vO*70.+vec3(.03,0.,0.)),d=fbm3(vO*70.+vec3(0.,.03,0.));n=normalize(n+vec3(a-b,a-d,0.)*2.4);}${pedra}${luzP}}`;
   const mp = new T.ShaderMaterial({ uniforms: { ...uni }, toneMapped: false, side: T.DoubleSide, vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nvarying vec3 vN,vW,vO;void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvO=position;vN=normalize(mat3(modelMatrix)*objectNormal);vec4 w=modelMatrix*vec4(transformed,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: frag }); const mb = new T.ShaderMaterial({ uniforms: { ...uni }, toneMapped: false, side: T.DoubleSide, vertexShader: `varying vec3 vN,vW,vO;void main(){vO=position;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: frag });
   j.maoGigante = await maos.gigante(mp, mb); cena.add(j.maoGigante.g); maos.nevoa = (dt, t, g) => { if (Math.random() < dt * 10) { const p = V(0, sorte(.08, .8), 0).applyMatrix4(g.matrixWorld); j.nevoaPreta(j.daVista(p), 1, .06); } };
